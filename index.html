@@ -1,3 +1,10 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RackDesigner</title>
+  <style>
 /* RackDesigner — design.css
    Fonts: prefer <link> tags in <head>; this @import keeps the file self-contained. */
 @import url("https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap");
@@ -638,3 +645,263 @@ button:not(.palette-item):not(.rack-slot):not(.equipment):active,
   .rack-slot.is-target { outline: 3px solid Highlight; }
   .equipment { border: 1px solid CanvasText; }
 }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>RackDesigner</h1>
+      <p>Rack layout planner</p>
+    </div>
+    <label for="rack-height">
+      Rack height
+      <select id="rack-height">
+        <option value="12">12U</option>
+        <option value="24">24U</option>
+        <option value="42" selected>42U</option>
+      </select>
+    </label>
+  </header>
+
+  <main class="layout">
+    <section class="palette" aria-labelledby="palette-heading">
+      <h2 id="palette-heading">Palette</h2>
+    </section>
+
+    <section class="rack-wrap">
+      <h2>Rack</h2>
+      <div id="rack" class="rack" data-units="42" aria-label="Server rack"></div>
+      <p id="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <aside class="summary" aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Summary</h2>
+      <div class="stat">
+        <span class="stat-label">Used U</span>
+        <strong class="stat-value"><span id="used-u">0 / 42</span><span class="unit">U</span></strong>
+        <meter id="used-meter" min="0" max="42" value="0"></meter>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Total power</span>
+        <strong class="stat-value"><span id="total-power">0</span><span class="unit">W</span></strong>
+      </div>
+      <div class="stat stat--primary">
+        <span class="stat-label">Monthly cost</span>
+        <strong class="stat-value"><span id="monthly-cost">0</span><span class="unit">JPY</span></strong>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Items</span>
+        <strong class="stat-value"><span id="item-count">0</span></strong>
+      </div>
+      <button id="clear-button" class="btn btn-danger" type="button">Clear</button>
+    </aside>
+  </main>
+
+  <script>
+    const equipment = [
+      { type: "server1", name: "1U Server", height: 1, watts: 150 },
+      { type: "server2", name: "2U Server", height: 2, watts: 300 },
+      { type: "switch", name: "1U Switch", height: 1, watts: 40 },
+      { type: "ups", name: "2U UPS", height: 2, watts: 100 },
+      { type: "blank", name: "1U Blank Panel", height: 1, watts: 0 },
+      { type: "storage", name: "2U Storage", height: 2, watts: 200 }
+    ];
+
+    let rackHeight = 42;
+    let selectedEquipment = null;
+    let placements = [];
+
+    const heightSelect = document.getElementById("rack-height");
+    const rackElement = document.getElementById("rack");
+    const paletteElement = document.querySelector(".palette");
+    const messageElement = document.getElementById("message");
+    const clearButton = document.getElementById("clear-button");
+
+    function renderPalette() {
+      paletteElement.querySelectorAll(".palette-item").forEach((item) => item.remove());
+
+      for (const item of equipment) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "palette-item";
+        button.dataset.type = item.type;
+        button.setAttribute("aria-pressed", selectedEquipment === item ? "true" : "false");
+
+        const name = document.createElement("span");
+        name.className = "palette-name";
+        name.textContent = item.name;
+
+        const watts = document.createElement("span");
+        watts.className = "palette-watts";
+        watts.textContent = item.height + "U / " + item.watts + "W";
+
+        button.append(name, watts);
+        button.addEventListener("click", () => {
+          selectedEquipment = item;
+          messageElement.textContent = item.name + " selected";
+          renderPalette();
+        });
+        paletteElement.appendChild(button);
+      }
+    }
+
+    function placementAtUnit(unit) {
+      return placements.find((placement) =>
+        unit <= placement.top && unit >= placement.top - placement.item.height + 1
+      );
+    }
+
+    function renderRack() {
+      rackElement.innerHTML = "";
+      rackElement.dataset.units = String(rackHeight);
+
+      for (let unit = rackHeight; unit >= 1; unit--) {
+        const placement = placementAtUnit(unit);
+        const slot = document.createElement("button");
+        slot.type = "button";
+        slot.className = "rack-slot";
+        slot.setAttribute("data-u", unit);
+
+        if (placement) {
+          slot.classList.add("occupied");
+          if (unit === placement.top) {
+            slot.classList.add("placed-top");
+            const equipmentElement = document.createElement("div");
+            equipmentElement.className = "equipment eq-" + placement.item.type;
+            equipmentElement.setAttribute("role", "button");
+            equipmentElement.setAttribute("tabindex", "0");
+            equipmentElement.setAttribute("aria-label", "Remove " + placement.item.name);
+
+            const name = document.createElement("span");
+            name.textContent = placement.item.name;
+            const watts = document.createElement("span");
+            watts.className = "eq-watts";
+            watts.textContent = placement.item.watts + "W";
+            equipmentElement.append(name, watts);
+
+            const remove = () => {
+              placements = placements.filter((entry) => entry !== placement);
+              messageElement.textContent = placement.item.name + " removed";
+              render();
+            };
+            equipmentElement.addEventListener("click", (event) => {
+              event.stopPropagation();
+              remove();
+            });
+            equipmentElement.addEventListener("keydown", (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                event.stopPropagation();
+                remove();
+              }
+            });
+            slot.appendChild(equipmentElement);
+          }
+        }
+
+        slot.addEventListener("click", () => handleSlotClick(unit));
+        slot.addEventListener("mouseenter", () => updateTarget(slot, unit));
+        slot.addEventListener("mouseleave", () => {
+          slot.classList.remove("is-target", "is-invalid");
+        });
+        rackElement.appendChild(slot);
+      }
+    }
+
+    function updateTarget(slot, unit) {
+      slot.classList.remove("is-target", "is-invalid");
+      if (!selectedEquipment) return;
+
+      const bottom = unit - selectedEquipment.height + 1;
+      if (bottom < 1) {
+        slot.classList.add("is-invalid");
+        return;
+      }
+
+      let fits = true;
+      for (let position = bottom; position <= unit; position++) {
+        if (placementAtUnit(position)) {
+          fits = false;
+          break;
+        }
+      }
+      slot.classList.add(fits ? "is-target" : "is-invalid");
+    }
+
+    function handleSlotClick(unit) {
+      const existing = placementAtUnit(unit);
+      if (existing) {
+        placements = placements.filter((placement) => placement !== existing);
+        messageElement.textContent = existing.item.name + " removed";
+        render();
+        return;
+      }
+
+      if (!selectedEquipment) {
+        messageElement.textContent = "Select a palette item first";
+        return;
+      }
+
+      const bottom = unit - selectedEquipment.height + 1;
+      if (bottom < 1) {
+        messageElement.textContent = "Not enough space";
+        return;
+      }
+
+      for (let position = bottom; position <= unit; position++) {
+        if (placementAtUnit(position)) {
+          messageElement.textContent = "Slot is occupied";
+          return;
+        }
+      }
+
+      placements.push({ top: unit, item: selectedEquipment });
+      messageElement.textContent = selectedEquipment.name + " placed";
+      render();
+    }
+
+    function updateSummary() {
+      const usedUnits = placements.reduce(
+        (total, placement) => total + placement.item.height,
+        0
+      );
+      const totalWatts = placements.reduce(
+        (total, placement) => total + placement.item.watts,
+        0
+      );
+      const monthlyCost = Math.round((totalWatts / 1000) * 720 * 31);
+
+      document.getElementById("used-u").textContent = usedUnits + " / " + rackHeight;
+      document.getElementById("total-power").textContent = totalWatts;
+      document.getElementById("monthly-cost").textContent = monthlyCost;
+      document.getElementById("item-count").textContent = placements.length;
+
+      const meter = document.getElementById("used-meter");
+      meter.max = rackHeight;
+      meter.value = usedUnits;
+      document.querySelector(".summary .stat").classList.toggle("is-warning", usedUnits >= rackHeight);
+    }
+
+    function render() {
+      renderRack();
+      updateSummary();
+    }
+
+    heightSelect.addEventListener("change", () => {
+      rackHeight = Number(heightSelect.value);
+      placements = [];
+      messageElement.textContent = "Rack changed to " + rackHeight + "U";
+      render();
+    });
+
+    clearButton.addEventListener("click", () => {
+      placements = [];
+      messageElement.textContent = "Rack cleared";
+      render();
+    });
+
+    renderPalette();
+    render();
+  </script>
+</body>
+</html>
