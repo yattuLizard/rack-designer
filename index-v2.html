@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RackDesigner</title>
+  <style>
+/* RackDesigner — design.css  (rev. 2: "lights-off cabinet interior")
+   Fonts: prefer <link> tags in <head>; this @import keeps the file self-contained. */
+@import url("https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap");
+
+/* ---------- Tokens ---------- */
+:root {
+  /* blackened cabinet steel + anodised gunmetal plates */
+  --paint: #15171A;          /* page: cabinet interior steel */
+  --paint-raised: #1F2226;   /* plates: palette items, summary, keys */
+  --paint-edge: #353A40;     /* machined edges, hairlines */
+  --ink: #E6E2D6;            /* silkscreen legend white (13:1 on plates) */
+  --ink-soft: #A4A79F;       /* secondary legend (≥6:1 on plates/page) */
+  --rack: #0C0D0F;           /* rack bay: unlit void */
+  --rack-deep: #040506;
+  --rail: #8A8E93;           /* zinc-plated rails, the brightest metal in view */
+  --rail-hi: #B6BABE;
+  --hole: #050607;
+  --signal: #FF6B14;         /* lockout-tag orange: the ONLY saturated colour */
+  --led: #3FCB6E;
+  --amber: #DE9B36;
+
+  /* cable-jacket tags, deliberately muted so --signal owns saturation */
+  --tag-compute: #44699A;
+  --tag-network: #3E7C59;
+  --tag-power: #A5443A;
+  --tag-storage: #B38E34;
+
+  --font-ui: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", system-ui, sans-serif;
+  --font-instr: "B612", "BIZ UDPGothic", system-ui, sans-serif;
+
+  --u-h: 22px;          /* height of 1U on screen */
+  --rail-w: 40px;
+  --ear: 12px;          /* rack-ear width, overlaps the hole strip */
+  --cap: 14px;
+
+  --hole-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 44.45'%3E%3Cg fill='%23050607'%3E%3Crect x='3.25' y='1.6' width='9.5' height='9.5' rx='.6'/%3E%3Crect x='3.25' y='17.475' width='9.5' height='9.5' rx='.6'/%3E%3Crect x='3.25' y='33.35' width='9.5' height='9.5' rx='.6'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { background: var(--paint); }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background:
+    /* cabinet LED light bar spilling down from the top */
+    radial-gradient(ellipse 75% 420px at 50% -60px, rgba(206, 220, 230, .085), transparent 72%) no-repeat,
+    /* edge falloff into the corners of the cabinet */
+    radial-gradient(ellipse 120% 90% at 50% 30%, transparent 55%, rgba(0, 0, 0, .45) 100%) no-repeat,
+    /* perforated mesh door: hex-staggered round holes */
+    radial-gradient(circle, #08090B 0 1.35px, transparent 1.8px) 0 0 / 7px 7px,
+    radial-gradient(circle, #08090B 0 1.35px, transparent 1.8px) 3.5px 3.5px / 7px 7px,
+    linear-gradient(#17191C, #111315);
+  background-attachment: fixed, fixed, scroll, scroll, fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ---------- Header: nameplate ---------- */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px clamp(16px, 4vw, 40px);
+  background: linear-gradient(#1C1F23, #131518);
+  border-bottom: 1px solid #000;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .06),
+    0 1px 0 rgba(255, 255, 255, .045),      /* machined lip */
+    0 8px 20px -10px rgba(0, 0, 0, .9);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-family: var(--font-instr);
+  font-weight: 700;
+  font-size: 25px;
+  line-height: 1.1;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+
+.app-header p { margin: 2px 0 0; font-size: 13px; color: var(--ink-soft); }
+
+.app-header label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+/* Recessed display window */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 108px;
+  padding: 6px 34px 6px 12px;
+  font-family: var(--font-instr);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a4a79f' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center / 10px 6px,
+    #08090B;
+  border: 1px solid #000;
+  border-radius: 3px;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .07);
+  cursor: pointer;
+}
+select:hover { background-color: #121418; }
+select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+select option { color: var(--ink); background: var(--paint-raised); }
+
+/* ---------- Layout ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(320px, 520px) 280px;
+  justify-content: center;
+  align-items: start;
+  gap: 32px;
+  padding: 28px clamp(16px, 4vw, 40px) 64px;
+}
+
+.palette, .summary {
+  position: sticky;
+  top: 20px;
+}
+
+.palette h2, .summary h2, .rack-wrap h2 {
+  margin: 0 0 12px;
+  padding-bottom: 6px;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--paint-edge);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .6);
+}
+
+/* ---------- Equipment faces (shared by rack units and palette miniatures) ---------- */
+.eq-server1, .palette-item[data-type="server1"],
+.eq-server2, .palette-item[data-type="server2"] {
+  --tag: var(--tag-compute);
+  --face-ink: #1F2225;
+  --ear-c: #A9ADB2;
+  --face:
+    repeating-linear-gradient(90deg, #2E3134 0 2px, #C6C9CC 2px 14px) right calc(var(--ear) + 22px) center / 40% 58% no-repeat,
+    repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 1px, transparent 1px 3px),
+    linear-gradient(#C3C6C9, #9DA1A6);
+}
+.eq-server2, .palette-item[data-type="server2"] {
+  --face:
+    linear-gradient(#2E3134, #2E3134) right calc(var(--ear) + 22px) center / 40% 2px no-repeat,
+    repeating-linear-gradient(90deg, #2E3134 0 2px, #C6C9CC 2px 18px) right calc(var(--ear) + 22px) center / 40% 70% no-repeat,
+    repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 1px, transparent 1px 3px),
+    linear-gradient(#C3C6C9, #9A9EA3);
+}
+.eq-switch, .palette-item[data-type="switch"] {
+  --tag: var(--tag-network);
+  --face-ink: #D6D8D6;
+  --ear-c: #2A2D30;
+  --face:
+    repeating-linear-gradient(90deg, #08090A 0 8px, transparent 8px 11px) right calc(var(--ear) + 30px) top 20% / 48% 30% no-repeat,
+    repeating-linear-gradient(90deg, #08090A 0 8px, transparent 8px 11px) right calc(var(--ear) + 30px) bottom 20% / 48% 30% no-repeat,
+    linear-gradient(#383B3F, #2C2F32);
+}
+.eq-ups, .palette-item[data-type="ups"] {
+  --tag: var(--tag-power);
+  --face-ink: #D2D3D0;
+  --ear-c: #1C1E20;
+  --face:
+    linear-gradient(#A9B59A, #8A9A7D) right calc(var(--ear) + 30%) center / 16% 38% no-repeat,
+    repeating-linear-gradient(0deg, #141618 0 2px, #34373A 2px 4px) right calc(var(--ear) + 22px) center / 22% 66% no-repeat,
+    linear-gradient(#2E3033, #232528);
+}
+.eq-blank, .palette-item[data-type="blank"] {
+  --tag: #3D4045;
+  --face-ink: #8C8F93;
+  --ear-c: #3D4045;
+  --face:
+    radial-gradient(rgba(255,255,255,.035) 1px, transparent 1.2px) 0 0 / 3px 3px,
+    linear-gradient(#404348, #36393D);
+}
+.eq-storage, .palette-item[data-type="storage"] {
+  --tag: var(--tag-storage);
+  --face-ink: #E0E0DC;
+  --ear-c: #303337;
+  --face:
+    repeating-linear-gradient(180deg, transparent 0 calc(33.333% - 1px), #141618 calc(33.333% - 1px) 33.333%) right calc(var(--ear) + 22px) center / 56% 78% no-repeat,
+    repeating-linear-gradient(90deg, #585C61 0 calc(25% - 2px), #141618 calc(25% - 2px) 25%) right calc(var(--ear) + 22px) center / 56% 78% no-repeat,
+    linear-gradient(#46494E, #383B3F);
+}
+
+.eq-server1, .eq-switch, .eq-blank { --units: 1; }
+.eq-server2, .eq-ups, .eq-storage { --units: 2; }
+
+/* ---------- Palette ---------- */
+.palette {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.palette-item {
+  --mini-u: 12px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 10px 12px 10px 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: linear-gradient(#23262A, #1C1F22);
+  border: 1px solid var(--paint-edge);
+  border-bottom: 2px solid #08090A;
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color .12s, background-color .12s;
+}
+
+/* miniature front panel — 1U vs 2U drawn to relative scale */
+.palette-item::before {
+  --ear: 5px;
+  content: "";
+  grid-row: 1 / span 2;
+  width: 76px;
+  height: var(--mini-u);
+  border-radius: 1.5px;
+  background:
+    linear-gradient(to right, var(--tag) 0 var(--ear), transparent var(--ear) calc(100% - var(--ear)), var(--ear-c) calc(100% - var(--ear))),
+    var(--face);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 0 0 1px #050607, 0 2px 3px rgba(0,0,0,.6);
+}
+.palette-item[data-type="server2"],
+.palette-item[data-type="ups"],
+.palette-item[data-type="storage"] { --mini-u: 24px; }
+
+.palette-name { font-weight: 700; font-size: 14px; line-height: 1.3; color: var(--ink); }
+.palette-watts {
+  font-family: var(--font-instr);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.palette-item:hover { border-color: #565B62; background: linear-gradient(#2A2D32, #222529); }
+.palette-item:active { transform: translateY(1px); border-bottom-width: 1px; margin-bottom: 1px; }
+
+.palette-item.is-selected,
+.palette-item[aria-pressed="true"] {
+  background: linear-gradient(#2A2622, #221F1C);
+  border-color: var(--signal);
+  box-shadow: inset 4px 0 0 var(--signal), 0 0 0 1px var(--signal), 0 0 18px -4px rgba(255, 107, 20, .45);
+}
+
+/* ---------- Rack ---------- */
+.rack-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.rack-wrap > p {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+  max-width: 44ch;
+  text-align: center;
+}
+
+.rack {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  padding: var(--cap) var(--rail-w);
+  background:
+    linear-gradient(rgba(206, 220, 230, .05), transparent 90px),   /* top light catching the bay */
+    var(--rack);
+  border: 3px solid var(--rack-deep);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.035),
+    inset 0 14px 24px -12px rgba(0,0,0,.95),
+    0 0 0 1px rgba(255,255,255,.07),                 /* machined frame edge */
+    0 36px 60px -24px rgba(0, 0, 0, .95);
+}
+.rack[data-units="12"] { --u-h: 40px; }
+.rack[data-units="24"] { --u-h: 30px; }
+.rack[data-units="42"] { --u-h: 22px; }
+
+/* Rails: zinc strip + EIA-310 square holes, three per U */
+.rack::before,
+.rack::after {
+  content: "";
+  position: absolute;
+  top: var(--cap);
+  bottom: var(--cap);
+  width: var(--rail-w);
+  pointer-events: none;
+  background:
+    var(--hole-svg) repeat-y,
+    linear-gradient(90deg, #6F7378 0%, var(--rail) 18%, var(--rail-hi) 46%, var(--rail) 78%, #6F7378 100%);
+  background-size: auto var(--u-h), auto;
+}
+.rack::before {
+  left: 0;
+  background-position: right 2px top 0, 0 0;
+  box-shadow: inset -1px 0 0 rgba(0,0,0,.55);
+}
+.rack::after {
+  right: 0;
+  background-position: left 2px top 0, 0 0;
+  box-shadow: inset 1px 0 0 rgba(0,0,0,.55);
+}
+
+/* ---------- Slots ---------- */
+.rack-slot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--u-h);
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid rgba(255,255,255,.035);
+  cursor: default;
+}
+.rack-slot:last-child { border-bottom: 1px solid rgba(255,255,255,.035); }
+
+/* U number printed on the left rail */
+.rack-slot::before {
+  content: attr(data-u);
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc(-1 * var(--rail-w));
+  width: 22px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-family: var(--font-instr);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: #16181B;
+  border-top: 1px solid rgba(0,0,0,.35);   /* U boundary tick */
+  pointer-events: none;
+}
+
+.rack-slot:hover { background: rgba(255,255,255,.03); }
+
+/* Placing mode: a palette item is selected */
+.layout:has(.palette-item.is-selected, .palette-item[aria-pressed="true"]) .rack-slot { cursor: copy; }
+
+.layout:has(.palette-item.is-selected, .palette-item[aria-pressed="true"]) .rack-slot:hover,
+.rack-slot.is-target {
+  background: rgba(255, 107, 20, .16);
+  box-shadow: inset 0 0 0 1px var(--signal);
+}
+
+/* Footprint ghost: shows the selected item's real U-height before placing */
+.layout:has(.palette-item.is-selected[data-type="server2"], .palette-item[aria-pressed="true"][data-type="server2"],
+            .palette-item.is-selected[data-type="ups"], .palette-item[aria-pressed="true"][data-type="ups"],
+            .palette-item.is-selected[data-type="storage"], .palette-item[aria-pressed="true"][data-type="storage"]) {
+  --ghost-units: 2;
+}
+.layout:has(.palette-item.is-selected, .palette-item[aria-pressed="true"]) .rack-slot:hover::after,
+.rack-slot.is-target::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: calc(-1 * var(--ear));
+  right: calc(-1 * var(--ear));
+  height: calc(var(--ghost-units, 1) * var(--u-h));
+  border: 1.5px dashed var(--signal);
+  border-radius: 2px;
+  background: rgba(255, 107, 20, .12);
+  box-shadow: 0 0 14px rgba(255, 107, 20, .35);
+  pointer-events: none;
+}
+
+.rack-slot.is-invalid,
+.layout .rack-slot.is-invalid:hover {
+  cursor: not-allowed;
+  background: repeating-linear-gradient(135deg, rgba(196,64,52,.4) 0 4px, transparent 4px 8px);
+  box-shadow: inset 0 0 0 1px #C44034;
+}
+.rack-slot.is-invalid::after { border-color: #C44034; background: transparent; box-shadow: none; }
+
+.rack-slot:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+/* ---------- Equipment ---------- */
+.equipment {
+  --units: 1;
+  position: absolute;
+  z-index: 2;
+  top: 1px;
+  left: calc(-1 * var(--ear));
+  right: calc(-1 * var(--ear));
+  height: calc(var(--units) * var(--u-h) - 2px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 calc(var(--ear) + 10px);
+  overflow: hidden;
+  font-family: var(--font-instr);
+  font-size: 11px;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--face-ink, var(--ink));
+  background: var(--face);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.28),
+    inset 0 -1px 0 rgba(0,0,0,.5),
+    0 1px 0 #000,
+    0 3px 6px -2px rgba(0,0,0,.8);
+  cursor: pointer;
+  animation: seat .22s cubic-bezier(.2, .8, .3, 1);
+}
+.eq-server1, .eq-switch, .eq-blank { --units: 1; }
+.eq-server2, .eq-ups, .eq-storage { --units: 2; }
+
+/* alternative contract: equipment as a direct child of .rack */
+.rack > .equipment {
+  top: calc(var(--cap) + var(--u-top, 0) * var(--u-h) + 1px);
+  left: calc(var(--rail-w) - var(--ear));
+  right: calc(var(--rail-w) - var(--ear));
+}
+
+/* ears: colour-coded tag on the left, plain ear on the right, screws on both */
+.equipment::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at calc(var(--ear) / 2) calc(var(--u-h) / 2 - 1px), #D8DADC 0 1.6px, #45484C 2.2px, transparent 2.8px),
+    radial-gradient(circle at calc(100% - var(--ear) / 2) calc(var(--u-h) / 2 - 1px), #D8DADC 0 1.6px, #45484C 2.2px, transparent 2.8px),
+    linear-gradient(to right, var(--tag) 0 var(--ear), rgba(0,0,0,.45) var(--ear) calc(var(--ear) + 1px), transparent calc(var(--ear) + 1px) calc(100% - var(--ear) - 1px), rgba(0,0,0,.45) calc(100% - var(--ear) - 1px) calc(100% - var(--ear)), var(--ear-c) calc(100% - var(--ear)));
+}
+
+/* power LED (switch adds an amber link LED) */
+.equipment::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--u-h) / 2 - 3.5px);
+  right: calc(var(--ear) + 9px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--led);
+  box-shadow: 0 0 5px 1px rgba(63, 203, 110, .5);
+  animation: led-on .5s steps(1) .22s 2;
+}
+.eq-switch::after { box-shadow: 0 0 5px 1px rgba(63,203,110,.5), -9px 0 0 0 var(--amber); }
+.eq-blank::after { display: none; }
+
+.equipment .eq-watts { opacity: .72; font-variant-numeric: tabular-nums; }
+.eq-blank { font-size: 10px; }
+
+/* hover / focus = click to remove */
+.equipment:hover,
+.equipment:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -1px;
+  filter: brightness(1.08);
+}
+
+@keyframes seat {
+  from { transform: scale(1.03); box-shadow: 0 10px 18px rgba(0,0,0,.8); }
+  to   { transform: scale(1); }
+}
+@keyframes led-on {
+  0%  { opacity: .15; }
+  50% { opacity: 1; }
+}
+
+/* ---------- Summary: instrument plate ---------- */
+.summary {
+  padding: 16px 18px 18px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px),  /* brushed anodise */
+    linear-gradient(#22252A, #1A1D20);
+  border: 1px solid var(--paint-edge);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.07),
+    0 0 0 1px #050607,
+    0 16px 32px -16px rgba(0,0,0,.9);
+}
+
+.stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+.stat:last-child { border-bottom: 0; }
+
+.stat-label { font-size: 13px; color: var(--ink-soft); }
+
+.stat-value {
+  margin-left: auto;
+  font-family: var(--font-instr);
+  font-weight: 700;
+  font-size: 25px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ink);
+}
+.stat-value .unit {
+  margin-left: 3px;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.stat--primary .stat-value { font-size: 32px; }
+.stat.is-warning .stat-value { color: var(--signal); }
+
+/* segmented panel-meter bar for used U */
+.stat meter,
+.stat progress {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1 0 100%;
+  width: 100%;
+  height: 10px;
+  border: 1px solid #000;
+  border-radius: 2px;
+  background: #07080A;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.06);
+  overflow: hidden;
+}
+.stat meter::-webkit-meter-bar { background: #07080A; border: 0; height: 100%; }
+.stat meter::-webkit-meter-optimum-value,
+.stat meter::-webkit-meter-suboptimum-value,
+.stat progress::-webkit-progress-value {
+  background: repeating-linear-gradient(90deg, #C9CDC2 0 6px, transparent 6px 8px);
+}
+.stat meter::-webkit-meter-even-less-good-value { background: repeating-linear-gradient(90deg, var(--signal) 0 6px, transparent 6px 8px); }
+.stat progress::-webkit-progress-bar { background: #07080A; }
+.stat meter::-moz-meter-bar,
+.stat progress::-moz-progress-bar {
+  background: repeating-linear-gradient(90deg, #C9CDC2 0 6px, transparent 6px 8px);
+}
+
+/* ---------- Buttons ---------- */
+button:not(.palette-item):not(.rack-slot):not(.equipment),
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ink);
+  background: linear-gradient(#2B2F34, #212428);
+  border: 1px solid #3C4147;
+  border-bottom: 3px solid #08090A;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+  cursor: pointer;
+}
+button:not(.palette-item):not(.rack-slot):not(.equipment):hover,
+.btn:hover { border-color: #5A6067; border-bottom-color: #08090A; }
+button:not(.palette-item):not(.rack-slot):not(.equipment):active,
+.btn:active { transform: translateY(1px); border-bottom-width: 2px; }
+.btn-danger { color: #fff; background: linear-gradient(#A6402F, #8E3528); border-color: #5E1E16; border-bottom-color: #2E0E0A; }
+.btn-danger:hover { border-color: #7A2A1F; border-bottom-color: #2E0E0A; }
+.summary .btn, .summary button { width: 100%; margin-top: 14px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1080px) {
+  .layout {
+    grid-template-columns: 260px minmax(300px, 520px);
+    grid-template-areas: "palette rack" "summary rack";
+  }
+  .palette { grid-area: palette; position: static; }
+  .summary { grid-area: summary; position: sticky; top: 20px; }
+  .rack-wrap { grid-area: rack; }
+}
+
+@media (max-width: 720px) {
+  :root { --rail-w: 34px; --ear: 10px; }
+  .rack[data-units="12"] { --u-h: 34px; }
+  .rack[data-units="24"] { --u-h: 26px; }
+  .rack[data-units="42"] { --u-h: 20px; }
+
+  .app-header { padding: 12px 16px; }
+  .app-header h1 { font-size: 20px; }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "palette" "rack" "summary";
+    gap: 20px;
+    padding: 0 12px 48px;
+  }
+
+  .palette {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    flex-direction: row;
+    gap: 8px;
+    margin: 0 -12px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    background: linear-gradient(#1A1C20, #131518);
+    border-bottom: 1px solid #000;
+    box-shadow: 0 1px 0 rgba(255,255,255,.05), 0 8px 16px -8px rgba(0,0,0,.9);
+  }
+  .palette h2 { display: none; }
+  .palette-item {
+    flex: 0 0 auto;
+    grid-template-columns: 56px auto;
+    padding: 8px 10px;
+    scroll-snap-align: start;
+  }
+  .palette-item::before { width: 56px; }
+
+  .summary {
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+  }
+  .summary h2, .summary .btn, .summary button { grid-column: 1 / -1; }
+  .stat { flex-direction: column; align-items: flex-start; }
+  .stat-value { margin-left: 0; font-size: 20px; text-align: left; }
+  .stat--primary .stat-value { font-size: 25px; }
+}
+
+/* ---------- Motion & accessibility ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@media (forced-colors: active) {
+  .palette-item.is-selected, .palette-item[aria-pressed="true"],
+  .rack-slot.is-target { outline: 3px solid Highlight; }
+  .equipment { border: 1px solid CanvasText; }
+}
+</style>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>RackDesigner</h1>
+      <p>Rack layout planner</p>
+    </div>
+    <label for="rack-height">
+      Rack height
+      <select id="rack-height">
+        <option value="12">12U</option>
+        <option value="24">24U</option>
+        <option value="42" selected>42U</option>
+      </select>
+    </label>
+  </header>
+
+  <main class="layout">
+    <section class="palette" aria-labelledby="palette-heading">
+      <h2 id="palette-heading">Palette</h2>
+    </section>
+
+    <section class="rack-wrap">
+      <h2>Rack</h2>
+      <div id="rack" class="rack" data-units="42" aria-label="Server rack"></div>
+      <p id="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <aside class="summary" aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Summary</h2>
+      <div class="stat">
+        <span class="stat-label">Used U</span>
+        <strong class="stat-value"><span id="used-u">0 / 42</span><span class="unit">U</span></strong>
+        <meter id="used-meter" min="0" max="42" value="0"></meter>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Total power</span>
+        <strong class="stat-value"><span id="total-power">0</span><span class="unit">W</span></strong>
+      </div>
+      <div class="stat stat--primary">
+        <span class="stat-label">Monthly cost</span>
+        <strong class="stat-value"><span id="monthly-cost">0</span><span class="unit">JPY</span></strong>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Items</span>
+        <strong class="stat-value"><span id="item-count">0</span></strong>
+      </div>
+      <button id="clear-button" class="btn btn-danger" type="button">Clear</button>
+    </aside>
+  </main>
+
+  <script>
+    const equipment = [
+      { type: "server1", name: "1U Server", height: 1, watts: 150 },
+      { type: "server2", name: "2U Server", height: 2, watts: 300 },
+      { type: "switch", name: "1U Switch", height: 1, watts: 40 },
+      { type: "ups", name: "2U UPS", height: 2, watts: 100 },
+      { type: "blank", name: "1U Blank Panel", height: 1, watts: 0 },
+      { type: "storage", name: "2U Storage", height: 2, watts: 200 }
+    ];
+
+    let rackHeight = 42;
+    let selectedEquipment = null;
+    let placements = [];
+
+    const heightSelect = document.getElementById("rack-height");
+    const rackElement = document.getElementById("rack");
+    const paletteElement = document.querySelector(".palette");
+    const messageElement = document.getElementById("message");
+    const clearButton = document.getElementById("clear-button");
+
+    function renderPalette() {
+      paletteElement.querySelectorAll(".palette-item").forEach((item) => item.remove());
+
+      for (const item of equipment) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "palette-item";
+        button.dataset.type = item.type;
+        button.setAttribute("aria-pressed", selectedEquipment === item ? "true" : "false");
+
+        const name = document.createElement("span");
+        name.className = "palette-name";
+        name.textContent = item.name;
+
+        const watts = document.createElement("span");
+        watts.className = "palette-watts";
+        watts.textContent = item.height + "U / " + item.watts + "W";
+
+        button.append(name, watts);
+        button.addEventListener("click", () => {
+          selectedEquipment = item;
+          messageElement.textContent = item.name + " selected";
+          renderPalette();
+        });
+        paletteElement.appendChild(button);
+      }
+    }
+
+    function placementAtUnit(unit) {
+      return placements.find((placement) =>
+        unit <= placement.top && unit >= placement.top - placement.item.height + 1
+      );
+    }
+
+    function renderRack() {
+      rackElement.innerHTML = "";
+      rackElement.dataset.units = String(rackHeight);
+
+      for (let unit = rackHeight; unit >= 1; unit--) {
+        const placement = placementAtUnit(unit);
+        const slot = document.createElement("button");
+        slot.type = "button";
+        slot.className = "rack-slot";
+        slot.setAttribute("data-u", unit);
+
+        if (placement) {
+          slot.classList.add("occupied");
+          if (unit === placement.top) {
+            slot.classList.add("placed-top");
+            const equipmentElement = document.createElement("div");
+            equipmentElement.className = "equipment eq-" + placement.item.type;
+            equipmentElement.setAttribute("role", "button");
+            equipmentElement.setAttribute("tabindex", "0");
+            equipmentElement.setAttribute("aria-label", "Remove " + placement.item.name);
+
+            const name = document.createElement("span");
+            name.textContent = placement.item.name;
+            const watts = document.createElement("span");
+            watts.className = "eq-watts";
+            watts.textContent = placement.item.watts + "W";
+            equipmentElement.append(name, watts);
+
+            const remove = () => {
+              placements = placements.filter((entry) => entry !== placement);
+              messageElement.textContent = placement.item.name + " removed";
+              render();
+            };
+            equipmentElement.addEventListener("click", (event) => {
+              event.stopPropagation();
+              remove();
+            });
+            equipmentElement.addEventListener("keydown", (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                event.stopPropagation();
+                remove();
+              }
+            });
+            slot.appendChild(equipmentElement);
+          }
+        }
+
+        slot.addEventListener("click", () => handleSlotClick(unit));
+        slot.addEventListener("mouseenter", () => updateTarget(slot, unit));
+        slot.addEventListener("mouseleave", () => {
+          slot.classList.remove("is-target", "is-invalid");
+        });
+        rackElement.appendChild(slot);
+      }
+    }
+
+    function updateTarget(slot, unit) {
+      slot.classList.remove("is-target", "is-invalid");
+      if (!selectedEquipment) return;
+
+      const bottom = unit - selectedEquipment.height + 1;
+      if (bottom < 1) {
+        slot.classList.add("is-invalid");
+        return;
+      }
+
+      let fits = true;
+      for (let position = bottom; position <= unit; position++) {
+        if (placementAtUnit(position)) {
+          fits = false;
+          break;
+        }
+      }
+      slot.classList.add(fits ? "is-target" : "is-invalid");
+    }
+
+    function handleSlotClick(unit) {
+      const existing = placementAtUnit(unit);
+      if (existing) {
+        placements = placements.filter((placement) => placement !== existing);
+        messageElement.textContent = existing.item.name + " removed";
+        render();
+        return;
+      }
+
+      if (!selectedEquipment) {
+        messageElement.textContent = "Select a palette item first";
+        return;
+      }
+
+      const bottom = unit - selectedEquipment.height + 1;
+      if (bottom < 1) {
+        messageElement.textContent = "Not enough space";
+        return;
+      }
+
+      for (let position = bottom; position <= unit; position++) {
+        if (placementAtUnit(position)) {
+          messageElement.textContent = "Slot is occupied";
+          return;
+        }
+      }
+
+      placements.push({ top: unit, item: selectedEquipment });
+      messageElement.textContent = selectedEquipment.name + " placed";
+      render();
+    }
+
+    function updateSummary() {
+      const usedUnits = placements.reduce(
+        (total, placement) => total + placement.item.height,
+        0
+      );
+      const totalWatts = placements.reduce(
+        (total, placement) => total + placement.item.watts,
+        0
+      );
+      const monthlyCost = Math.round((totalWatts / 1000) * 720 * 31);
+
+      document.getElementById("used-u").textContent = usedUnits + " / " + rackHeight;
+      document.getElementById("total-power").textContent = totalWatts;
+      document.getElementById("monthly-cost").textContent = monthlyCost;
+      document.getElementById("item-count").textContent = placements.length;
+
+      const meter = document.getElementById("used-meter");
+      meter.max = rackHeight;
+      meter.value = usedUnits;
+      document.querySelector(".summary .stat").classList.toggle("is-warning", usedUnits >= rackHeight);
+    }
+
+    function render() {
+      renderRack();
+      updateSummary();
+    }
+
+    heightSelect.addEventListener("change", () => {
+      rackHeight = Number(heightSelect.value);
+      placements = [];
+      messageElement.textContent = "Rack changed to " + rackHeight + "U";
+      render();
+    });
+
+    clearButton.addEventListener("click", () => {
+      placements = [];
+      messageElement.textContent = "Rack cleared";
+      render();
+    });
+
+    renderPalette();
+    render();
+  </script>
+</body>
+</html>
